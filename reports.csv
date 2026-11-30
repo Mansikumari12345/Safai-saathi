@@ -1,0 +1,9 @@
+report_id,report_date,area,missed_pickup_date,status,updated_date
+1,2026-11-24,Green Colony,2026-11-24,collected,2026-11-30
+2,2026-11-25,Green Colony,2026-11-24,collected,2026-11-30
+3,2026-11-25,River Nagar,2026-11-25,collected,2026-11-27
+4,2026-11-26,Green Colony,2026-11-26,pending,
+5,2026-11-26,Station Road,2026-11-26,pending,
+6,2026-11-27,Green Colony,2026-11-26,pending,
+7,2026-11-28,River Nagar,2026-11-28,pending,
+8,2026-11-30,Mahaveer Asthan,2026-11-30,pending,
