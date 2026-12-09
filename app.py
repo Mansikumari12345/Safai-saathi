@@ -30,11 +30,13 @@ if mode == "Resident":
     st.caption("Collected is a staff-reported update, not independent proof that the pickup happened.")
 
     st.subheader("Add a new report (demo)")
+    st.caption("What this form stores: only the area name and the date the pickup was missed. Do not write your name, phone number, house number, or anyone else's details.")
 
     with st.form("report_form"):
         area = st.text_input("Area name")
         missed_date = st.date_input("Which date was the pickup missed", max_value=today)
-        submit = st.form_submit_button("Add report")
+        agree = st.checkbox("I understand this is an unverified report about a missed pickup in my area, and it is not a complaint to the municipality.")
+        submit = st.form_submit_button("Add report", disabled=not agree)
 
     if submit:
         if area.strip() == "":
