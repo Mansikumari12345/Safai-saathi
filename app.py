@@ -3,7 +3,7 @@ import pandas as pd
 from sqlalchemy import text
 
 st.title("Safai Saathi (Demo)")
-st.caption("Prototype - abhi sirf dummy data, real residents ka data nahi")
+st.caption("Prototype - dummy data only, no real resident data")
 
 conn = st.connection("postgresql", type="sql")
 
@@ -12,7 +12,7 @@ reports["updated_date"] = reports["updated_date"].apply(lambda v: "" if pd.isna(
 
 today = pd.Timestamp.today().date()
 
-mode = st.sidebar.radio("Kaun use kar raha hai", ["Resident", "Staff (demo)"])
+mode = st.sidebar.radio("Who is using this app", ["Resident", "Staff (demo)"])
 
 if mode == "Resident":
     st.metric("Total reports", len(reports))
@@ -20,25 +20,25 @@ if mode == "Resident":
     pending = reports[reports["status"] == "pending"]
     st.metric("Pending reports", len(pending))
 
-    st.subheader("Area aur date ke hisaab se groups")
-    st.caption("Same area aur missed date ki reports ek group hain, verified incident nahi.")
+    st.subheader("Groups by area and missed date")
+    st.caption("Reports with the same area and missed date form one group. A group is not a verified incident.")
     groups = pending.groupby(["area", "missed_pickup_date"]).size().reset_index(name="report_count")
     st.dataframe(groups)
 
-    st.subheader("Pending reports ki list")
+    st.subheader("Pending reports")
     st.dataframe(pending)
-    st.caption("Collected status staff ka update hai, collection ka independent proof nahi.")
+    st.caption("Collected is a staff-reported update, not independent proof that the pickup happened.")
 
-    st.subheader("Nayi report add karo (demo)")
+    st.subheader("Add a new report (demo)")
 
     with st.form("report_form"):
-        area = st.text_input("Area ka naam")
-        missed_date = st.date_input("Kaunsi date pickup miss hui", max_value=today)
-        submit = st.form_submit_button("Report add karo")
+        area = st.text_input("Area name")
+        missed_date = st.date_input("Which date was the pickup missed", max_value=today)
+        submit = st.form_submit_button("Add report")
 
     if submit:
         if area.strip() == "":
-            st.warning("Area ka naam likhna zaroori hai.")
+            st.warning("Area name is required.")
         else:
             with conn.session as s:
                 s.execute(
@@ -51,17 +51,17 @@ if mode == "Resident":
             st.rerun()
 
     if "last_added" in st.session_state:
-        st.success("Report add ho gayi: " + st.session_state["last_added"] + ", status pending.")
+        st.success("Report added: " + st.session_state["last_added"] + ", status pending.")
         del st.session_state["last_added"]
 
-    st.subheader("Data download (demo)")
-    st.caption("Ye button database se aaya current data deta hai.")
+    st.subheader("Download data (demo)")
+    st.caption("This downloads the current data from the database.")
     csv_data = reports.to_csv(index=False)
-    st.download_button("reports.csv download karo", csv_data, file_name="reports.csv", mime="text/csv")
+    st.download_button("Download reports.csv", csv_data, file_name="reports.csv", mime="text/csv")
 
 else:
     st.subheader("Staff login (demo)")
-    st.caption("Ye demo PIN hai, asli login nahi. PIN Streamlit secrets me hai, code me nahi.")
+    st.caption("This is a demo PIN, not a real login. The PIN is stored in Streamlit secrets, not in the code.")
 
     try:
         correct_pin = st.secrets["STAFF_PIN"]
@@ -71,11 +71,11 @@ else:
     pin = st.text_input("Staff PIN", type="password")
 
     if correct_pin == "":
-        st.error("STAFF_PIN secrets me set nahi hai. Streamlit Settings -> Secrets me STAFF_PIN = \"koi bhi pin\" add karo.")
+        st.error("STAFF_PIN is not set in secrets. Add STAFF_PIN = \"any pin\" in Streamlit Settings -> Secrets.")
     elif pin == "":
-        st.info("PIN daal ke Enter dabao.")
+        st.info("Enter the PIN and press Enter.")
     elif pin != correct_pin:
-        st.error("PIN galat hai.")
+        st.error("Wrong PIN.")
     else:
         st.success("Staff mode on.")
 
@@ -83,7 +83,7 @@ else:
 
         st.subheader("Pending reports")
         if len(pending_rows) == 0:
-            st.caption("Koi pending report nahi hai.")
+            st.caption("No pending reports.")
         else:
             st.dataframe(pending_rows)
 
@@ -92,9 +92,9 @@ else:
                 options.append(str(r["report_id"]) + " - " + r["area"] + " (missed: " + str(r["missed_pickup_date"]) + ")")
 
             with st.form("staff_form"):
-                choice = st.selectbox("Pending report chuno (number - area - date)", options)
+                choice = st.selectbox("Choose a pending report (number - area - date)", options)
                 report_no = int(choice.split(" - ")[0])
-                collect = st.form_submit_button("Collected mark karo")
+                collect = st.form_submit_button("Mark as collected")
 
             if collect:
                 with conn.session as s:
@@ -107,10 +107,10 @@ else:
                 st.rerun()
 
         if "last_collected" in st.session_state:
-            st.success("Report " + str(st.session_state["last_collected"]) + " collected mark ho gayi (staff-reported update, independently verified nahi).")
+            st.success("Report " + str(st.session_state["last_collected"]) + " marked as collected (staff-reported update, not independently verified).")
             del st.session_state["last_collected"]
 
         collected = reports[reports["status"] == "collected"]
         st.subheader("Collected reports")
-        st.caption("Ye staff ke update hain, collection ka independent proof nahi.")
+        st.caption("These are staff updates, not independent proof of collection.")
         st.dataframe(collected)
