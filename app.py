@@ -63,7 +63,8 @@ if mode == "Resident":
 
 else:
     st.subheader("Staff login")
-    st.caption("Prototype: dummy data only. Staff sign-in is real (Google), but this is not an official system.")    if not st.user.is_logged_in:
+    st.caption("Prototype: dummy data only. Staff sign-in is real (Google), but this is not an official system.")    
+    if not st.user.is_logged_in:
         st.button("Log in with Google", on_click=st.login)
         st.stop()
 
