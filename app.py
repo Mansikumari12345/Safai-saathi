@@ -63,5 +63,64 @@ if mode == "Resident":
 
 else:
     st.subheader("Staff login")
-    st.caption("Prototype: dummy data only. Staff sign-in is real (Google), but this is not an official system.")
+    st.caption("Prototype: dummy data only. Staff sign-in is real (Google), but this is not an official system.")    if not st.user.is_logged_in:
+        st.button("Log in with Google", on_click=st.login)
+        st.stop()
+
+    try:
+        email = st.user.email
+    except Exception:
+        email = ""
+
+    try:
+        allowed_emails = st.secrets["staff"]["emails"]
+    except Exception:
+        allowed_emails = []
+
+    st.caption("Signed in as " + str(email))
+    st.button("Log out", on_click=st.logout)
+
+    if email == "":
+        st.error("Google did not return an email address for this account, so it cannot be checked against the staff list.")
+        st.stop()
+
+    if email not in allowed_emails:
+        st.error("This Google account is not on the staff list.")
+        st.stop()
+
+    pending_rows = reports[reports["status"] == "pending"]
+
+    st.subheader("Pending reports")
+    if len(pending_rows) == 0:
+        st.caption("No pending reports.")
+    else:
+        st.dataframe(pending_rows)
+
+        options = []
+        for _, r in pending_rows.iterrows():
+            options.append(str(r["report_id"]) + " - " + r["area"] + " (missed: " + str(r["missed_pickup_date"]) + ")")
+
+        with st.form("staff_form"):
+            choice = st.selectbox("Choose a pending report (number - area - date)", options)
+            report_no = int(choice.split(" - ")[0])
+            collect = st.form_submit_button("Mark as collected")
+
+        if collect:
+            with conn.session as s:
+                s.execute(
+                    text("UPDATE reports SET status = 'collected', updated_date = :d WHERE report_id = :i"),
+                    {"d": today, "i": report_no},
+                )
+                s.commit()
+            st.session_state["last_collected"] = report_no
+            st.rerun()
+
+    if "last_collected" in st.session_state:
+        st.success("Report " + str(st.session_state["last_collected"]) + " marked as collected (staff-reported update, not independently verified).")
+        del st.session_state["last_collected"]
+
+    collected = reports[reports["status"] == "collected"]
+    st.subheader("Collected reports")
+    st.caption("These are staff updates, not independent proof of collection.")
+    st.dataframe(collected)
     
