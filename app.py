@@ -26,8 +26,23 @@ def password_matches(password, stored):
     return hmac.compare_digest(digest.hex(), expected)
 
 
-st.title("Safai Saathi (Demo)")
-st.caption("Prototype - dummy data only, no real resident data")
+st.title("Safai Saathi")
+st.caption("Report a missed garbage pickup in your area")
+
+with st.expander("About this app and your privacy"):
+    st.markdown(
+        "- Safai Saathi collects reports about garbage pickups that were missed in an area." + "\n"
+        "- A report is only the area name and the date the pickup was missed. The form does not ask for your "
+        "name, phone number, house number or photos, and you do not need an account to send a report." + "\n"
+        "- Reports with the same area and the same missed date count as one group, so repeated misses in an "
+        "area are easy to see." + "\n"
+        "- A report is what a resident says happened. It is not a verified incident, and 'collected' means a "
+        "staff member marked the pickup as done." + "\n"
+        "- Staff sign in to see all reports and to mark a pickup collected." + "\n"
+        "- This app is run independently. It is not connected to the municipality and it does not file a "
+        "complaint there." + "\n"
+        "- Please do not write anyone's name, phone number or house number in the area field."
+    )
 
 conn = st.connection("postgresql", type="sql")
 
@@ -65,7 +80,7 @@ if "db_ready" not in st.session_state:
 
 today = pd.Timestamp.today().date()
 
-mode = st.sidebar.radio("Who is using this app", ["Resident", "Staff (demo)"])
+mode = st.sidebar.radio("Who is using this app", ["Resident", "Staff"])
 
 if mode == "Resident":
     st.metric("Total reports", len(reports))
@@ -82,7 +97,7 @@ if mode == "Resident":
     st.dataframe(pending.drop(columns=["collected_by"], errors="ignore"))
     st.caption("Collected is a staff-reported update, not independent proof that the pickup happened.")
 
-    st.subheader("Add a new report (demo)")
+    st.subheader("Add a new report")
     st.caption("What this form stores: only the area name and the date the pickup was missed. Do not write your name, phone number, house number, or anyone else's details.")
 
     with st.form("report_form"):
@@ -95,28 +110,48 @@ if mode == "Resident":
         if area.strip() == "":
             st.warning("Area name is required.")
         else:
-            with conn.session as s:
-                s.execute(
-                    text("INSERT INTO reports (report_date, area, missed_pickup_date, status) "
-                         "VALUES (:rd, :ar, :md, 'pending')"),
-                    {"rd": today, "ar": area.strip(), "md": missed_date},
-                )
-                s.commit()
-            st.session_state["last_added"] = area.strip()
-            st.rerun()
+            area_clean = area.strip()
+            try:
+                with conn.session as s:
+                    already = s.execute(
+                        text("SELECT COUNT(*) FROM reports WHERE LOWER(TRIM(area)) = LOWER(:ar) "
+                             "AND missed_pickup_date = :md"),
+                        {"ar": area_clean, "md": missed_date},
+                    ).scalar()
+            except Exception:
+                already = None
+
+            if already is None:
+                st.error("Could not check the reports right now. Please reload the page and try again.")
+            elif already > 0:
+                st.info("This area and date is already reported. Thank you, staff can already see it.")
+            else:
+                try:
+                    with conn.session as s:
+                        s.execute(
+                            text("INSERT INTO reports (report_date, area, missed_pickup_date, status) "
+                                 "VALUES (:rd, :ar, :md, 'pending')"),
+                            {"rd": today, "ar": area_clean, "md": missed_date},
+                        )
+                        s.commit()
+                except Exception:
+                    st.error("Could not save the report right now. Please try again in a moment.")
+                else:
+                    st.session_state["last_added"] = area_clean
+                    st.rerun()
 
     if "last_added" in st.session_state:
         st.success("Report added: " + st.session_state["last_added"] + ", status pending.")
         del st.session_state["last_added"]
 
-    st.subheader("Download data (demo)")
+    st.subheader("Download data")
     st.caption("This downloads the current data from the database.")
     csv_data = reports.to_csv(index=False)
     st.download_button("Download reports.csv", csv_data, file_name="reports.csv", mime="text/csv")
 
 else:
     st.subheader("Staff login")
-    st.caption("Prototype: dummy data only. Staff sign-in is an email and password, stored hashed in the database. It is not a real identity system.")
+    st.caption("Staff sign-in uses an email and password. Passwords are stored hashed in the database, never as plain text.")
 
     staff_rows = conn.query("SELECT staff_id, name, email, password_hash FROM staff ORDER BY staff_id", ttl=0)
     signed_in = st.session_state.get("staff_email")

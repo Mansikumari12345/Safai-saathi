@@ -1,53 +1,58 @@
-# Safai Saathi (Prototype)
+# Safai Saathi
 
-A small demo for tracking missed garbage pickup reports by area. I built it to learn Python, pandas and Streamlit.
+A small web app for reporting missed garbage pickups in an area, so repeated misses show up clearly.
 
-**This is a local prototype.** It uses synthetic demo data only. There is no login, no real users, and no connection to any municipality or government system.
+**Live app:** https://safai-saathi-8wikfpmkxblbrea2ljr9tp.streamlit.app/
 
 ## Problem
 
-In some localities the garbage vehicle does not come regularly, and people dump waste on empty plots. A plain complaint button does not show where pickups are missed repeatedly. This prototype explores a simple way to group reports by area and date.
+In some localities the garbage vehicle does not come regularly, and people dump waste on empty plots. A plain complaint button does not show where pickups are missed repeatedly. This app groups reports by area and date so a repeated miss in one area is easy to see.
 
 ## What it does
 
 - Shows total reports and pending reports.
 - Groups pending reports by area and missed pickup date.
-- Lets you add a demo report with a form (area, missed date; future dates not allowed, blank area rejected).
-- Has a demo staff section to mark a pending report as collected.
+- Lets a resident add a report with a form (area and missed date only; future dates not allowed, blank area rejected, and the same area with the same date cannot be reported twice).
+- Lets staff sign in and mark a pending report as collected.
 - Lets you download the current data as a CSV.
+- Has an About section that explains what the app does and what it stores.
 
 ## How to read the numbers
 
-- A **report** is one entry in the data. Two reports for the same area and date may come from two people, or from one person twice. They are not verified as separate incidents.
+- A **report** is one entry in the data. Two reports for the same area and date are not treated as two incidents: the app keeps one report per area and date.
 - A **group** (same area and same missed date) is a possible missed pickup, not a confirmed one.
 - **Collected** means a staff member marked it. It is a staff-reported update, not independent proof that the pickup happened.
 
+## Data and privacy
+
+- A report stores only the area name and the date the pickup was missed. No name, phone number, house number or photo.
+- Reports are kept in a PostgreSQL database.
+- Staff sign in with an email and password; passwords are stored hashed, never as plain text.
+
 ## Files
 
-- `reports.csv`: demo data (columns: report_id, report_date, area, missed_pickup_date, status, updated_date)
-- `analyze.py`: prints total reports, pending reports and pending groups in the terminal
 - `app.py`: the Streamlit web app
+- `requirements.txt`: the Python packages the app needs
+- `analyze.py`: prints total reports, pending reports and pending groups in the terminal
+- `reports.csv`: sample data used by `analyze.py`
 
-## Run it
-
-1. Install Python 3.
-2. In a terminal, inside this folder:
+## Run it locally
 
 ```
-pip install pandas streamlit
-python analyze.py
+pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-The app opens in your browser on localhost. The form and the staff button write to `reports.csv` in this folder.
+The app needs a database connection in `.streamlit/secrets.toml` (a `postgresql` section).
 
 ## Limits
 
-- Demo data only. Do not enter real people's names, phone numbers or addresses.
-- No login, so anyone who opens the app can use the staff section.
-- A CSV file is used instead of a database. It is fine for a demo, not for real use.
-- Real use would need talking to residents and sanitation staff, a proper database, staff login and privacy rules. None of that is built.
+- A report is what a resident says happened. It is not a verified incident.
+- "Collected" is a staff-reported update, not independent proof of collection.
+- Anyone with the link can send a resident report; marking a pickup collected needs a staff account.
+- The app is not connected to any municipality or government system, and it does not file a complaint there.
+- Real use in an area would need talking to residents and sanitation staff and agreeing privacy rules with them.
 
 ## Tech
 
-Python, pandas, Streamlit.
+Python, pandas, Streamlit, PostgreSQL (SQLAlchemy).
