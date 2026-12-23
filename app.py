@@ -19,6 +19,7 @@ with st.expander("About this app and your privacy"):
         "- Staff sign in to see all reports and to mark a pickup collected." + "\n"
         "- This app is run independently. It is not connected to the municipality and it does not file a "
         "complaint there." + "\n"
+        "- The reports currently shown are sample data added to demonstrate the app, not real complaints; real reports will come from residents once the app is in use." + "\n"
         "- Please do not write anyone's name, phone number or house number in the area field."
     )
 
