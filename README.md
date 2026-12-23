@@ -27,6 +27,7 @@ In some localities the garbage vehicle does not come regularly, and people dump 
 
 - A report stores only the area name and the date the pickup was missed. No name, phone number, house number or photo.
 - Reports are kept in a PostgreSQL database.
+- The reports currently shown are sample data added to demonstrate the app, not real complaints; real reports will come from residents once the app is in use.
 - Staff sign in with a Google account. Any Google account can complete the sign-in step, so the app only gives staff powers to email addresses that are in the `staff` table.
 
 ## Staff list
