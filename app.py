@@ -89,6 +89,23 @@ except Exception:
 
 reports["updated_date"] = reports["updated_date"].apply(lambda v: "" if pd.isna(v) else str(v))
 
+
+def auth_is_configured():
+    try:
+        return "auth" in st.secrets
+    except Exception:
+        return False
+
+
+def google_email_of_current_user():
+    try:
+        if not getattr(st.user, "is_logged_in", False):
+            return ""
+        return str(getattr(st.user, "email", "") or "").strip().lower()
+    except Exception:
+        return ""
+
+
 today = pd.Timestamp.today().date()
 
 google_email = google_email_of_current_user()
