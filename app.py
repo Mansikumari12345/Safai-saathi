@@ -104,10 +104,12 @@ if mode == "Resident":
         area = st.text_input("Area name")
         missed_date = st.date_input("Which date was the pickup missed", max_value=today)
         agree = st.checkbox("I understand this is an unverified report about a missed pickup in my area, and it is not a complaint to the municipality.")
-        submit = st.form_submit_button("Add report", disabled=not agree)
+        submit = st.form_submit_button("Add report")
 
     if submit:
-        if area.strip() == "":
+        if not agree:
+            st.warning("Please tick the box to confirm before adding the report.")
+        elif area.strip() == "":
             st.warning("Area name is required.")
         else:
             area_clean = area.strip()
