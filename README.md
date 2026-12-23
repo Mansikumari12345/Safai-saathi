@@ -13,7 +13,7 @@ In some localities the garbage vehicle does not come regularly, and people dump 
 - Shows total reports and pending reports.
 - Groups pending reports by area and missed pickup date.
 - Lets a resident add a report with a form (area and missed date only; future dates not allowed, blank area rejected, and the same area with the same date cannot be reported twice).
-- Lets staff sign in and mark a pending report as collected.
+- Lets staff sign in with Google and mark a pending report as collected.
 - Lets you download the current data as a CSV.
 - Has an About section that explains what the app does and what it stores.
 
@@ -27,7 +27,25 @@ In some localities the garbage vehicle does not come regularly, and people dump 
 
 - A report stores only the area name and the date the pickup was missed. No name, phone number, house number or photo.
 - Reports are kept in a PostgreSQL database.
-- Staff sign in with an email and password; passwords are stored hashed, never as plain text.
+- Staff sign in with a Google account. Any Google account can complete the sign-in step, so the app only gives staff powers to email addresses that are in the `staff` table.
+
+## Staff list
+
+The `staff` table is the list of allowed staff emails. To add a staff member, run this in the database:
+
+```sql
+INSERT INTO staff (name, email) VALUES ('Their name', 'their.email@gmail.com');
+```
+
+To remove someone:
+
+```sql
+DELETE FROM staff WHERE LOWER(email) = 'their.email@gmail.com';
+```
+
+The app owner's own email (`mansi2003ssm@gmail.com`) is added automatically when the app starts, so it cannot be removed.
+
+Staff sign-in needs an `[auth]` section in the app's secrets with the Google OAuth client settings (`redirect_uri`, `cookie_secret`, `client_id`, `client_secret`, `server_metadata_url`). Without it the Staff view stays closed and residents can still use the app normally.
 
 ## Files
 
@@ -49,7 +67,7 @@ The app needs a database connection in `.streamlit/secrets.toml` (a `postgresql`
 
 - A report is what a resident says happened. It is not a verified incident.
 - "Collected" is a staff-reported update, not independent proof of collection.
-- Anyone with the link can send a resident report; marking a pickup collected needs a staff account.
+- Anyone with the link can send a resident report; marking a pickup collected needs a Google account that is on the staff list.
 - The app is not connected to any municipality or government system, and it does not file a complaint there.
 - Real use in an area would need talking to residents and sanitation staff and agreeing privacy rules with them.
 
